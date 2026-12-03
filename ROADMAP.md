@@ -1,0 +1,24 @@
+# Delivery milestones
+
+| Phase | Deliverable | Exit evidence |
+|---|---|---|
+| 0 | Product and architecture baseline | Product and engineering review the scope, trust assumptions, pilot criteria and open decisions below. |
+| 1 | Repository bootstrap | Documented local startup, build and CI for the .NET solution. |
+| 2 | Read-only equipment diagnostic | Read two physical units, compare observed identities against labels and repeat after power cycle and reconnect. Document unsupported responses and identity mapping. |
+| 3 | Registries | Staff register the pilot unit with its supply reference, customer and registered software product. Duplicate enrollment is handled. |
+| 4 | Issuer | Produce a signed fixture. Verify required claims, entitlement status, signing failures and idempotent retry. |
+| 5 | Offline lifecycle | Demonstrate issue, import, outage, restart, expiry, renewal, revocation and replacement with short test windows. |
+| 6 | First client verifier | Verify issuer fixtures on the participating application's supported runtime, including altered, expired and wrong-product grants. |
+| 7 | Application integration pilot | Run the multi-unit and same-endpoint replacement scenarios on the application's deployment platform. Capture operator-visible results. |
+| 8 | Staff portal | Inventory, licensing and support users complete their respective workflows under their assigned permissions. |
+| 9 | Additional client SDK | Verifiers in two supported runtimes produce matching decisions for shared fixtures. |
+| 10 | Production readiness | Restore the registry from backup, rehearse key rotation, document disconnected-site recovery and obtain pilot sign-off. |
+
+### Decisions and dependencies
+
+| Owner | Decision or evidence | Needed by |
+|---|---|---|
+| Integration engineer and equipment supplier | Identify which identity the equipment exposes and establish its persistence, uniqueness and any equipment authentication capabilities. | Equipment enrollment design freeze |
+| Application maintainer | Locate source, confirm build process and identify the connection and event-processing entry points. | Application integration |
+| Product and support | Select offline validity, renewal and replacement terms and decide how to handle sites that never synchronize. | Customer rollout |
+| Operations | Choose production identity provider, signing-key custody, backup ownership and audit retention. | Production deployment |
