@@ -4,6 +4,31 @@ Phase 0 design baseline · 3 December 2026 · Proposed for engineering and produ
 
 MEGASTORE issues application-specific licenses for equipment it supplies. Each participating application uses the same license contract and obtains equipment identity through its own integration.
 
+## Run the API locally
+
+From the repository root in Bash or Zsh, with Docker running and port 5080 available, load the wrapper and build the solution. The wrapper mounts the current directory and runs the .NET 10 SDK inside a container.
+
+```bash
+source ./dotnet.sh
+dotnet build Megastore.Licensing.slnx
+dotnet run --project src/server/Megastore.Licensing.Api \
+  --no-launch-profile -- --urls http://0.0.0.0:5080
+```
+
+In another terminal, check the published loopback port.
+
+```bash
+curl -i http://127.0.0.1:5080/health
+```
+
+Expect HTTP 200 and the body `Healthy`. Stop the API with Ctrl+C before running another wrapper command, since each invocation reserves port 5080.
+
+## Continuous integration
+
+GitHub Actions builds the solution in Release configuration on pushes to `main` and pull requests targeting `main`. The job uses the .NET 10 SDK container directly. See the [build workflow](.github/workflows/build.yml).
+
+## Platform documents
+
 | Document | Review question |
 |---|---|
 | [Product](PRODUCT.md) | Who uses the pilot and what constitutes success? |
