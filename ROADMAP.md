@@ -4,7 +4,7 @@
 |---|---|---|
 | 0 | Product and architecture baseline | Product and engineering review the scope, trust assumptions, pilot criteria and open decisions below. |
 | 1 | Repository bootstrap | Documented local startup, build and CI for the .NET solution. |
-| 2 | Read-only equipment diagnostic | Read two physical units, compare observed identities against labels and repeat after power cycle and reconnect. Document unsupported responses and identity mapping. |
+| 2 | Read-only equipment diagnostic — succeeded (single-unit pilot) | Repeated independent reads of the available unit returned the same 16-character identity and matched its printed label exactly. The project owner accepted this result for the pilot. Power-cycle persistence is unconfirmed. Compare identities across units when a second unit becomes available. |
 | 3 | Registries | Staff register the pilot unit with its supply reference, customer and registered software product. Duplicate enrollment is handled. |
 | 4 | Issuer | Produce a signed fixture. Verify required claims, entitlement status, signing failures and idempotent retry. |
 | 5 | Offline lifecycle | Demonstrate issue, import, outage, restart, expiry, renewal, revocation and replacement with short test windows. |
