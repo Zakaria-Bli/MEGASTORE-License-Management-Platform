@@ -16,4 +16,15 @@ CREATE TABLE IF NOT EXISTS bench_grants (
     "Token" text NOT NULL,
     UNIQUE ("EntitlementId", "Revision")
 );
+CREATE TABLE IF NOT EXISTS bench_revocations (
+    "EntitlementId" uuid PRIMARY KEY REFERENCES bench_entitlements ("Id"),
+    "RevokedAt" timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "Reason" text NOT NULL
+);
+CREATE TABLE IF NOT EXISTS bench_replacements (
+    "SourceId" uuid PRIMARY KEY REFERENCES bench_entitlements ("Id"),
+    "SuccessorId" uuid NOT NULL UNIQUE REFERENCES bench_entitlements ("Id"),
+    "TransferredAt" timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CHECK ("SourceId" <> "SuccessorId")
+);
 COMMIT;

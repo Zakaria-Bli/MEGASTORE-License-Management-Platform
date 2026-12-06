@@ -6,14 +6,50 @@ namespace Megastore.Licensing.Api.Issuer;
 
 public sealed record AuthorizeBenchUnit(Guid UnitId, string ProductId);
 public sealed record IssueBenchGrant(Guid EntitlementId, Guid RequestId);
+public sealed record RevokeBenchEntitlement(string Reason);
 
 public static class BenchIssuerApi
 {
     public static void MapBenchIssuer(this RouteGroupBuilder registry, string keyPath)
     {
         registry.MapPost("/bench/entitlements", Authorize);
+        registry.MapPost("/bench/entitlements/{id:guid}/revoke", Revoke);
+        registry.MapPost("/bench/entitlements/{id:guid}/replace", BenchReplacement.Replace);
+        registry.MapGet("/bench/entitlements/{id:guid}/revocation",
+            (Guid id, RegistryStore db, CancellationToken ct) => Receipt(id, db, keyPath, ct));
         registry.MapPost("/bench/grants", (IssueBenchGrant input, RegistryStore db, CancellationToken ct) =>
             Issue(input, db, keyPath, ct));
+    }
+
+    private static async Task<IResult> Revoke(Guid id, RevokeBenchEntitlement input, RegistryStore db, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(input.Reason) || input.Reason.Length > 256)
+            return Results.BadRequest("Supply a reason of up to 256 characters.");
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var count = await db.Database.ExecuteSqlInterpolatedAsync($"""
+            UPDATE bench_entitlements SET "Active" = FALSE WHERE "Id" = {id}
+            """, ct);
+        if (count == 0) return Results.NotFound();
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO bench_revocations ("EntitlementId","Reason") VALUES ({id},{input.Reason})
+            ON CONFLICT ("EntitlementId") DO NOTHING
+            """, ct);
+        await tx.CommitAsync(ct);
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> Receipt(Guid id, RegistryStore db, string keyPath, CancellationToken ct)
+    {
+        var entitlement = await db.Entitlements.AsNoTracking().SingleOrDefaultAsync(e => e.Id == id, ct);
+        if (entitlement is null) return Results.NotFound();
+        var revoked = await db.Database.SqlQuery<bool>($"""
+            SELECT EXISTS (SELECT 1 FROM bench_revocations WHERE "EntitlementId" = {id}) AS "Value"
+            """).SingleAsync(ct);
+        if (!revoked) return Results.NoContent();
+        try { return Results.Ok(new { receipt = BenchIssuer.RevocationReceipt(keyPath, entitlement) }); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or
+            System.Security.Cryptography.CryptographicException or ArgumentException)
+        { return Results.Problem("Bench signing key unavailable or invalid.", statusCode: 503); }
     }
 
     private static async Task<IResult> Authorize(AuthorizeBenchUnit input, RegistryStore db, CancellationToken ct)

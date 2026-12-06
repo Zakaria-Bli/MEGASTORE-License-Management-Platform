@@ -1,7 +1,6 @@
 """Exercise the local bench issuer using a separately trusted public key."""
 import argparse
-import base64
-import hashlib
+import tempfile
 import json
 import os
 import time
@@ -11,36 +10,8 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from cryptography.exceptions import InvalidSignature
-from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import ec, utils
-
-
-def encode(data):
-    return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
-
-
-def decode(text):
-    raw = base64.b64decode(text + "=" * (-len(text) % 4), altchars=b"-_", validate=True)
-    if encode(raw) != text:
-        raise ValueError("Invalid base64url encoding")
-    return raw
-
-
-def signed_claims(token, key):
-    header, payload, sig = token.split(".")
-    public_der = key.public_bytes(serialization.Encoding.DER,
-                                  serialization.PublicFormat.SubjectPublicKeyInfo)
-    expected_header = {"alg": "ES256", "typ": "megastore-license+jwt",
-                       "kid": encode(hashlib.sha256(public_der).digest())}
-    if json.loads(decode(header)) != expected_header or not isinstance(key.curve, ec.SECP256R1):
-        raise ValueError("Unexpected signing profile")
-    raw = decode(sig)
-    if len(raw) != 64:
-        raise ValueError("Invalid signature length")
-    r, s = int.from_bytes(raw[:32], "big"), int.from_bytes(raw[32:], "big")
-    key.verify(utils.encode_dss_signature(r, s), f"{header}.{payload}".encode(),
-               ec.ECDSA(hashes.SHA256()))
-    return json.loads(decode(payload))
+from cryptography.hazmat.primitives import serialization
+from bench_signature import encode, signed_claims
 
 
 def request(path, body=None, expected=(200,)):
@@ -63,6 +34,7 @@ def main():
     parser.add_argument("public_key", type=Path)
     parser.add_argument("unit_id", type=uuid.UUID)
     parser.add_argument("product_id")
+    parser.add_argument("--export", type=Path, help="Save the verified compact grant for offline use")
     args = parser.parse_args()
     key = serialization.load_pem_public_key(args.public_key.read_bytes())
     unit = request(f"units/{args.unit_id}")
@@ -91,6 +63,15 @@ def main():
         pass
     else:
         raise ValueError("Modified payload accepted")
+    if args.export:
+        with tempfile.NamedTemporaryFile("w", dir=args.export.parent, delete=False) as output:
+            try:
+                output.write(grant["token"] + "\n")
+                output.flush()
+                os.fsync(output.fileno())
+                os.replace(output.name, args.export)
+            finally:
+                Path(output.name).unlink(missing_ok=True)
     print(f"Passed: grant {grant['id']}, revision {grant['revision']}, signature, claims, replay and tamper check.")
 
 
