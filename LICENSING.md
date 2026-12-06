@@ -12,7 +12,7 @@ Use compact JWS with a JWT claims payload. The protected header contains `typ=me
 | sub, jti | Entitlement ID and unique immutable grant ID |
 | iat, nbf, exp | Required UTC NumericDate values in seconds. Accept during the interval from nbf inclusive to exp exclusive. |
 | schema, revision | Contract version and monotonically increasing entitlement revision |
-| equipment | Model ID, identity scheme and exact observed value enrolled for the unit |
+| equipment | equipmentModelId, exact serialNumber and nullable identityScheme from the enrolled unit |
 | features | Array of granted product capabilities. An absent capability grants no permission. |
 
 Validate the protected header, signature, required claims, issuer, product, supported schema, validity interval and connected equipment identity before authorizing a session. Reject ambiguous or malformed claims. Treat identifiers as strings and preserve leading zeros. Define normalization from verified SDK output and share vectors across implementations.

@@ -1,0 +1,60 @@
+# Issue a test license for an enrolled unit
+
+The bench issuer issues one-hour ES256 grants under `urn:megastore:licensing:bench` for the single capability `bench.verify`. Its routes share the development registry staff check. The bench entitlement is explicit staff approval to exercise a unit and product pair. It confers no production rights. Keep bench keys separate from future production trust roots.
+
+## Start the issuer
+
+From the repository root, use the same shell environment and Compose project as the registry. These steps preserve the existing volume. The issuer SQL adds two tables. Running it again leaves existing grants in place.
+
+```bash
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}/megastore-licensing"
+set -a
+source "$cfg/registry.env"
+set +a
+export MLMP_UID="$(id -u)" MLMP_GID="$(id -g)"
+export MLMP_BENCH_KEY_FILE="$cfg/bench-issuer.pem"
+if [ ! -e "$MLMP_BENCH_KEY_FILE" ]; then
+  (umask 077; openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out "$MLMP_BENCH_KEY_FILE")
+fi
+openssl pkey -in "$MLMP_BENCH_KEY_FILE" -pubout -out "$cfg/bench-public.pem"
+bench() { docker compose -f compose.registry.yaml -f compose.issuer.yaml "$@"; }
+bench up -d --wait db &&
+  bench exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d licensing < deploy/issuer/001-bench-issuer.sql &&
+  bench up -d --force-recreate --no-deps api
+bench logs -f api
+```
+
+When the API is listening, stop following logs with Ctrl+C. The private key stays outside the repository and is mounted read-only. Keep it across restarts to retain the same verification key.
+
+## Run the checkpoint
+
+Use an existing registered product ID or create a bench product once. For a 409, retrieve the existing product and confirm its identity.
+
+```bash
+base=http://127.0.0.1:5080/registry
+curl -i -H "X-Registry-Key: $MLMP_STAFF_KEY" -H 'Content-Type: application/json' \
+  "$base/products" -d '{"id":"bench-app","name":"Bench application"}'
+```
+
+Recover the unit UUID if needed, using the model and serial already enrolled on your bench. The following read-only lookup avoids creating another unit.
+
+```bash
+bench exec -T db psql -U postgres -d licensing -c 'SELECT "Id", "EquipmentModelId", "SerialNumber" FROM units ORDER BY "RegisteredAt" DESC;'
+```
+
+Run the independent check with Python 3 and the Python `cryptography` package installed (on Debian or Ubuntu the package is `python3-cryptography`). Replace UNIT_UUID with the value returned by enrollment.
+
+```bash
+python3 tools/issuer/check.py "$cfg/bench-public.pem" UNIT_UUID bench-app
+```
+
+Each run authorizes the pair or retrieves its existing entitlement. It creates one new grant and retries with the same request ID. The verifier uses the public key from the workstation, checks the signed equipment and product claims, and tests an altered payload. Short test grants and repeated runs are expected to remain in the bench database.
+
+## HTTP contract
+
+| POST route under /registry | JSON fields | Result |
+|---|---|---|
+| /bench/entitlements | unitId, productId | 200 with entitlement ID and active state for that pair |
+| /bench/grants | entitlementId, requestId (UUID) | 201 with grant ID, signed token and revision; 200 with the identical stored grant on retry |
+
+Inactive entitlements and request IDs reused for another entitlement return 409. Unknown entitlements return 404. A signing failure returns 503 and rolls the issuance transaction back. Concurrent requests for the same entitlement serialize through a PostgreSQL row lock. The successful grant row records the request, entitlement, revision and frozen signed artifact. Later staff identity and lifecycle work will add named operator attribution.

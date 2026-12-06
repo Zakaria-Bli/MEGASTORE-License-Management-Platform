@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Megastore.Licensing.Api.Issuer;
 using Npgsql;
 using System.Security.Cryptography;
 using System.Text;
@@ -24,6 +25,9 @@ public static class RegistryApi
                 return Results.Unauthorized();
             return await next(context);
         });
+
+        if (app.Configuration["BenchIssuer:KeyFile"] is { Length: > 0 } keyPath)
+            registry.MapBenchIssuer(keyPath);
 
         registry.MapPost("/customers", (CatalogEntry input, RegistryStore db, CancellationToken ct) =>
             AddEntry(input, db, new Customer(input.Id, input.Name), "customers", ct));

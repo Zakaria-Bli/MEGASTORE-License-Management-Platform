@@ -1,0 +1,11 @@
+services:
+  api:
+    environment:
+      BenchIssuer__KeyFile: /run/mlmp/issuer.pem
+    volumes:
+      - type: bind
+        source: ${MLMP_BENCH_KEY_FILE:?Set MLMP_BENCH_KEY_FILE}
+        target: /run/mlmp/issuer.pem
+        read_only: true
+        bind:
+          create_host_path: false

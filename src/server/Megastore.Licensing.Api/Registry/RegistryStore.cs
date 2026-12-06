@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Megastore.Licensing.Api.Issuer;
 
 namespace Megastore.Licensing.Api.Registry;
 
@@ -13,12 +14,16 @@ public sealed class RegistryStore(DbContextOptions<RegistryStore> options) : DbC
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<Product> Products => Set<Product>();
     public DbSet<Unit> Units => Set<Unit>();
+    public DbSet<BenchEntitlement> Entitlements => Set<BenchEntitlement>();
+    public DbSet<BenchGrant> Grants => Set<BenchGrant>();
     public DbSet<EquipmentModel> EquipmentModels => Set<EquipmentModel>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
         model.Entity<Customer>().ToTable("customers");
         model.Entity<Product>().ToTable("products");
+        model.Entity<BenchEntitlement>().ToTable("bench_entitlements");
+        model.Entity<BenchGrant>().ToTable("bench_grants").HasKey(g => g.RequestId);
         var units = model.Entity<Unit>();
         units.ToTable("units");
         model.Entity<EquipmentModel>().ToTable("equipment_models");

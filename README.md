@@ -27,6 +27,8 @@ For the PostgreSQL-backed development registry, use the [registry walkthrough](d
 
 ## Continuous integration
 
+To issue and verify a local test license for an enrolled unit, follow the [bench issuance walkthrough](docs/bench-issuance.md).
+
 GitHub Actions builds the solution in Release configuration on pushes to `main` and pull requests targeting `main`. The job uses the .NET 10 SDK container directly. See the [build workflow](.github/workflows/build.yml).
 
 ## Platform documents
