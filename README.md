@@ -23,6 +23,8 @@ curl -i http://127.0.0.1:5080/health
 
 Expect HTTP 200 and the body `Healthy`. Stop the API with Ctrl+C before running another wrapper command, since each invocation reserves port 5080.
 
+For the PostgreSQL-backed development registry, use the [registry walkthrough](docs/registry-development.md).
+
 ## Continuous integration
 
 GitHub Actions builds the solution in Release configuration on pushes to `main` and pull requests targeting `main`. The job uses the .NET 10 SDK container directly. See the [build workflow](.github/workflows/build.yml).

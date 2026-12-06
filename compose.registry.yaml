@@ -1,0 +1,34 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: licensing
+      POSTGRES_PASSWORD: ${MLMP_DB_PASSWORD:?Set MLMP_DB_PASSWORD}
+    volumes:
+      - registry-db:/var/lib/postgresql/data
+      - ./deploy/registry/001-registry.sql:/docker-entrypoint-initdb.d/001-registry.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d licensing && psql -U postgres -d licensing -tAc 'SELECT 1 FROM units LIMIT 0'"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  api:
+    image: mcr.microsoft.com/dotnet/sdk:10.0
+    working_dir: /workspace
+    user: "${MLMP_UID:-1000}:${MLMP_GID:-1000}"
+    environment:
+      DOTNET_CLI_HOME: /tmp
+      HOME: /tmp
+      ASPNETCORE_ENVIRONMENT: Development
+      Registry__StaffKey: ${MLMP_STAFF_KEY:?Set MLMP_STAFF_KEY}
+      ConnectionStrings__Registry: "Host=db;Database=licensing;Username=postgres;Password=${MLMP_DB_PASSWORD}"
+    command: ["dotnet","run","--project","src/server/Megastore.Licensing.Api","--no-launch-profile","--","--urls","http://0.0.0.0:5080"]
+    volumes:
+      - .:/workspace
+    ports:
+      - "127.0.0.1:5080:5080"
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  registry-db:

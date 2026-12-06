@@ -1,0 +1,76 @@
+# Register an equipment unit locally
+
+Register each equipment model once. Enroll stock with its model ID, serial number and supply reference. The optional identity scheme describes how the adapter read the serial. Customer and product catalogs remain independent.
+
+## Start the development environment
+
+Stop the standalone API if it occupies port 5080. From the repository root, run these commands in Bash or Zsh. The first block creates a private environment file on first use. Keep it across restarts because the database volume retains its original password.
+
+```bash
+envfile="${XDG_CONFIG_HOME:-$HOME/.config}/megastore-licensing/registry.env"
+mkdir -p "$(dirname "$envfile")"
+if [ ! -e "$envfile" ]; then
+  (umask 077
+   printf 'MLMP_DB_PASSWORD=%s\nMLMP_STAFF_KEY=%s\n' \
+     "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > "$envfile")
+fi
+set -a
+source "$envfile"
+set +a
+export MLMP_UID="$(id -u)" MLMP_GID="$(id -g)"
+docker compose -f compose.registry.yaml up -d
+docker compose -f compose.registry.yaml logs -f api
+```
+
+Once the API reports that it is listening, press Ctrl+C to leave the log viewer. Run the smoke check in the same shell. Each invocation creates new synthetic records in the local database.
+
+```bash
+bash tools/registry/smoke.sh
+```
+
+The local API requires the staff key on every registry endpoint. It enables the registry only in the Development environment with a configured database. Use this shared development credential for a single operator at the bench. Production access requires staff identities, authorization and attribution of administrative actions.
+
+## Register the pilot
+
+Use a stable catalog key for each equipment model. If the key exists, GET its record before reusing it. Enter the observed serial exactly, preserving case and leading zeros.
+
+```bash
+base=http://127.0.0.1:5080/registry
+headers=(-H "X-Registry-Key: $MLMP_STAFF_KEY" -H 'Content-Type: application/json')
+curl -i "${headers[@]}" "$base/equipment-models" -d '{"id":"example-model","name":"Example model"}'
+curl -i "${headers[@]}" "$base/units" -d '{
+  "equipmentModelId":"example-model",
+  "serialNumber":"001234",
+  "supplyReference":"REPLACE_WITH_RECEIVING_REFERENCE"
+}'
+```
+
+Supply `identityScheme` as an optional lowercase key, for example `"identityScheme":"example.baseband-serial"`. Omission and JSON null both store null. Duplicate enrollment returns 409 for the same model and serial regardless of scheme. An unknown model returns 400. A successful enrollment returns 201 with a Location header for readback.
+
+## Reset an earlier development database
+
+PostgreSQL runs `deploy/registry/001-registry.sql` when it initializes an empty data directory. Restarting the stack reuses its existing database. For a clean reset, load the same environment file and use the same Compose project name as the original startup.
+
+Inspect the project's containers and volume first:
+
+```bash
+docker compose -f compose.registry.yaml ps -a
+docker compose -f compose.registry.yaml volumes
+```
+
+If you need any existing registry records, export them before resetting. With the database running, this command must exit successfully before proceeding:
+
+```bash
+backup=$(mktemp /tmp/mlmp-registry-before-reset.XXXXXX)
+docker compose -f compose.registry.yaml exec -T db pg_dump -U postgres -d licensing -Fc > "$backup"
+```
+
+The following reset deletes the registry database volume and its contents. The environment file stays on the host.
+
+```bash
+docker compose -f compose.registry.yaml down --volumes
+docker compose -f compose.registry.yaml up -d
+docker compose -f compose.registry.yaml logs -f api
+```
+
+After the API starts, leave the log viewer with Ctrl+C, then run `bash tools/registry/smoke.sh`. For routine shutdown, use `down` without the volume flag.
