@@ -6,7 +6,7 @@ import com.rfidread.ReaderConfig;
 
 public final class Hf100Identity {
     // The SDK requires a listener. This diagnostic consumes only synchronous replies.
-    private static final IAsynchronousMessage LISTENER = new IAsynchronousMessage() {
+    static final IAsynchronousMessage LISTENER = new IAsynchronousMessage() {
         public void WriteDebugMsg(String value) {}
         public void WriteLog(String value) {}
         public void PortConnecting(String value) {}
