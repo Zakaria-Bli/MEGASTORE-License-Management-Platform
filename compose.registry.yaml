@@ -20,6 +20,8 @@ services:
       DOTNET_CLI_HOME: /tmp
       HOME: /tmp
       ASPNETCORE_ENVIRONMENT: Development
+      Registry__InventoryKey: ${MLMP_INVENTORY_KEY:-}
+      Registry__LicensingKey: ${MLMP_LICENSING_KEY:-}
       Registry__SupportKey: ${MLMP_SUPPORT_KEY:-}
       Registry__StaffKey: ${MLMP_STAFF_KEY:?Set MLMP_STAFF_KEY}
       ConnectionStrings__Registry: "Host=db;Database=licensing;Username=postgres;Password=${MLMP_DB_PASSWORD}"

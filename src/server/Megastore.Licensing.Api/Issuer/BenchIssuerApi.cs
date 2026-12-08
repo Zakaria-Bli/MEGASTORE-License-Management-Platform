@@ -12,13 +12,13 @@ public static class BenchIssuerApi
 {
     public static void MapBenchIssuer(this RouteGroupBuilder registry, string keyPath)
     {
-        registry.MapPost("/bench/entitlements", Authorize);
+        registry.MapPost("/bench/entitlements", Authorize).WithMetadata(new RegistryRoles("licensing"));
         registry.MapPost("/bench/entitlements/{id:guid}/revoke", Revoke);
         registry.MapPost("/bench/entitlements/{id:guid}/replace", BenchReplacement.Replace);
         registry.MapGet("/bench/entitlements/{id:guid}/revocation",
             (Guid id, RegistryStore db, CancellationToken ct) => Receipt(id, db, keyPath, ct));
         registry.MapPost("/bench/grants", (IssueBenchGrant input, RegistryStore db, CancellationToken ct) =>
-            Issue(input, db, keyPath, ct));
+            Issue(input, db, keyPath, ct)).WithMetadata(new RegistryRoles("licensing"));
     }
 
     private static async Task<IResult> Revoke(Guid id, RevokeBenchEntitlement input, RegistryStore db, CancellationToken ct)

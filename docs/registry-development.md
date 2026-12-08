@@ -92,7 +92,7 @@ After the API starts, leave the log viewer with Ctrl+C, then run `bash tools/reg
 The operator key retains inventory and issuance access. A separate optional support key
 allows staff to find supplied units by exact serial number. The API checks access on
 every request. The support key grants access to GET /registry/access and GET /registry/units.
-All other registered registry and issuer endpoints require the operator key.
+Other routes reject the support key.
 
 From the repository root, load the existing bench settings and enable support access once:
 
@@ -114,3 +114,29 @@ After the API starts, run `bash tools/registry/check-support.sh` with the issuer
 enabled. Open the staff portal with the support key and look up an enrolled serial.
 The result should show equipment details. Enrollment and issuance controls should be hidden.
 Lock the portal and unlock with the operator key to see those controls again.
+
+## Inventory and licensing access
+
+Inventory staff can search for a unit, list equipment models and enroll units. Licensing
+staff can search for a unit, list products, authorize an entitlement and issue a grant.
+The development operator retains full access, including catalog maintenance, replacement
+and revocation. Each configured role requires a different key.
+
+Run the following from the repository root in the same shell as the support setup:
+
+```bash
+for name in MLMP_INVENTORY_KEY MLMP_LICENSING_KEY; do
+  if ! grep -q "^${name}=" "$envfile"; then
+    printf '\n%s=%s\n' "$name" "$(openssl rand -hex 32)" >> "$envfile"
+  fi
+done
+set -a
+source "$envfile"
+set +a
+docker compose -f compose.registry.yaml -f compose.issuer.yaml up -d --force-recreate --no-deps api
+```
+
+Once the API is listening, run `bash tools/registry/check-roles.sh`. This creates a
+synthetic model, product, unit, entitlement and grant. Then unlock the portal with
+each key and search for a registered serial. Inventory should see enrollment.
+Licensing should see issuance on the matching row. Support should see lookup alone.
