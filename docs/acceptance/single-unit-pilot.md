@@ -1,6 +1,6 @@
 # Single-unit licensing pilot sign-off
 
-**Decision requested:** Accept the demonstrated licensing and offline recovery behavior for the single unit identified below. **Owner decision:** Pending. Customer rollout and multi-unit acceptance are separate decisions.
+**Accepted on 2026-12-08** by the project owner for the tested single-unit configuration. Customer rollout and multi-unit acceptance are separate decisions.
 
 ## Tested configuration
 
@@ -31,4 +31,4 @@
 
 ## Owner decision
 
-Record the owner, date, decision (accepted, accepted with conditions, or deferred) and any conditions here after review. The decision applies to the tested single-unit configuration and leaves the outstanding checks above open.
+On 2026-12-08 the project owner confirmed, “Accepted for the single-unit pilot”. This decision covers the demonstrated licensing and offline recovery behavior on HF100 serial `1000HF0124100083`. The outstanding checks above remain open.
