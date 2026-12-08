@@ -10,7 +10,7 @@
 | 5 | Offline lifecycle | Demonstrate issue, import, outage, restart, expiry, renewal, revocation and replacement with short test windows. |
 | 6 | First client verifier | Verify issuer fixtures on the participating application's supported runtime, including altered, expired and wrong-product grants. |
 | 7 | Application integration pilot | Run the multi-unit and same-endpoint replacement scenarios on the application's deployment platform. Capture operator-visible results. |
-| 8 | Staff portal | Inventory, licensing and support users complete their respective workflows under their assigned permissions. |
+| 8 | Staff portal — passed in development | Inventory staff enrolled equipment, licensing staff issued a grant, and support staff looked up a unit by serial number. API checks confirmed that requests outside the assigned permissions were denied. The pilot application accepted a portal-issued grant and read tags on the enrolled unit. |
 | 9 | Additional client SDK | Verifiers in two supported runtimes produce matching decisions for shared fixtures. |
 | 10 | Production readiness | Restore the registry from backup, rehearse key rotation, document disconnected-site recovery and obtain pilot sign-off. |
 
