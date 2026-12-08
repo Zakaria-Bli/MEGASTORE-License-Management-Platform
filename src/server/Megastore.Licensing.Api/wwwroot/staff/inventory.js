@@ -3,6 +3,7 @@ const byId = id => document.getElementById(id);
 const statusLine = byId("status");
 let staffKey = "";
 let products = [];
+let isOperator = false;
 
 window.addEventListener("pageshow", event => { if (event.persisted) location.reload(); });
 byId("lock").onclick = () => location.reload();
@@ -38,7 +39,12 @@ function submit(id, action) {
 
 submit("unlock", async () => {
   const key = byId("key").value;
-  const [models, catalog] = await Promise.all([registry("equipment-models", key), registry("products", key)]);
+  const access = await registry("access", key);
+  isOperator = access.role === "operator";
+  const [models, catalog] = isOperator
+    ? await Promise.all([registry("equipment-models", key), registry("products", key)])
+    : [[], []];
+  byId("enrollment").hidden = !isOperator;
   products = catalog;
   staffKey = key;
   byId("key").value = "";
@@ -46,7 +52,8 @@ submit("unlock", async () => {
   byId("workspace").hidden = false;
   byId("lock").hidden = false;
   byId("access").hidden = true;
-  if (!models.length) statusLine.textContent = "Register an equipment model in the catalog before enrolling a unit.";
+  if (!isOperator) statusLine.textContent = "Support access: equipment lookup only.";
+  else if (!models.length) statusLine.textContent = "Register an equipment model in the catalog before enrolling a unit.";
   byId("search").elements.serialNumber.focus();
 });
 
@@ -65,7 +72,8 @@ function showUnits(units) {
       field.textContent = value;
       list.append(term, field);
     }
-    results.append(list, grantForm(unit));
+    results.append(list);
+    if (isOperator) results.append(grantForm(unit));
   }
 }
 

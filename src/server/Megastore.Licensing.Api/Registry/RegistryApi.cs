@@ -13,16 +13,31 @@ public sealed record Enrollment(string EquipmentModelId, string SerialNumber,
 
 public static class RegistryApi
 {
+    private sealed class SupportLookup { }
+
     public static void MapLocalRegistry(this WebApplication app, string staffKey)
     {
         var expected = SHA256.HashData(Encoding.UTF8.GetBytes(staffKey));
+        var supportKey = app.Configuration["Registry:SupportKey"];
+        if (!string.IsNullOrEmpty(supportKey) &&
+            (string.IsNullOrWhiteSpace(supportKey) || supportKey.Length < 32 || supportKey == staffKey))
+            throw new InvalidOperationException("Configure a distinct development support key of at least 32 characters.");
+        var supportHash = string.IsNullOrEmpty(supportKey) ? null : SHA256.HashData(Encoding.UTF8.GetBytes(supportKey));
         var registry = app.MapGroup("/registry");
         registry.AddEndpointFilter(async (context, next) =>
         {
             var token = context.HttpContext.Request.Headers["X-Registry-Key"];
-            if (token.Count != 1 || !CryptographicOperations.FixedTimeEquals(expected,
-                SHA256.HashData(Encoding.UTF8.GetBytes(token.ToString()))))
-                return Results.Unauthorized();
+            if (token.Count != 1) return Results.Unauthorized();
+            var supplied = SHA256.HashData(Encoding.UTF8.GetBytes(token.ToString()));
+            var isOperator = CryptographicOperations.FixedTimeEquals(expected, supplied);
+            if (!isOperator)
+            {
+                if (supportHash is null || !CryptographicOperations.FixedTimeEquals(supportHash, supplied))
+                    return Results.Unauthorized();
+                if (context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<SupportLookup>() is null)
+                    return Results.StatusCode(StatusCodes.Status403Forbidden);
+            }
+            context.HttpContext.Items["registryRole"] = isOperator ? "operator" : "support";
             return await next(context);
         });
 
@@ -41,7 +56,9 @@ public static class RegistryApi
             Lookup(await db.Products.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct)));
         registry.MapGet("/equipment-models", async (RegistryStore db, CancellationToken ct) =>
             await db.EquipmentModels.AsNoTracking().OrderBy(x => x.Name).ThenBy(x => x.Id).ToListAsync(ct));
-        registry.MapGet("/units", FindUnits);
+        registry.MapGet("/access", (HttpContext context) => Results.Ok(new { role = context.Items["registryRole"] }))
+            .WithMetadata(new SupportLookup());
+        registry.MapGet("/units", FindUnits).WithMetadata(new SupportLookup());
         registry.MapPost("/units", Enroll);
         registry.MapPost("/equipment-models", (CatalogEntry input, RegistryStore db, CancellationToken ct) =>
             AddEntry(input, db, new EquipmentModel(input.Id, input.Name), "equipment-models", ct));

@@ -28,7 +28,7 @@ Once the API reports that it is listening, press Ctrl+C to leave the log viewer.
 bash tools/registry/smoke.sh
 ```
 
-The local API requires the staff key on every registry endpoint. It enables the registry only in the Development environment with a configured database. Use this shared development credential for a single operator at the bench. Production access requires staff identities, authorization and attribution of administrative actions.
+The local API requires a development credential on every registry endpoint. It enables the registry only in the Development environment with a configured database. Use this shared development credential for a single operator at the bench. Production access requires staff identities, authorization and attribution of administrative actions.
 
 ## Staff inventory portal
 
@@ -86,3 +86,31 @@ docker compose -f compose.registry.yaml logs -f api
 ```
 
 After the API starts, leave the log viewer with Ctrl+C, then run `bash tools/registry/smoke.sh`. For routine shutdown, use `down` without the volume flag.
+
+## Read-only support access
+
+The operator key retains inventory and issuance access. A separate optional support key
+allows staff to find supplied units by exact serial number. The API checks access on
+every request. The support key grants access to GET /registry/access and GET /registry/units.
+All other registered registry and issuer endpoints require the operator key.
+
+From the repository root, load the existing bench settings and enable support access once:
+
+```bash
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}/megastore-licensing"
+envfile="$cfg/registry.env"
+if ! grep -q '^MLMP_SUPPORT_KEY=' "$envfile"; then
+  printf '\nMLMP_SUPPORT_KEY=%s\n' "$(openssl rand -hex 32)" >> "$envfile"
+fi
+set -a
+source "$envfile"
+set +a
+export MLMP_UID="$(id -u)" MLMP_GID="$(id -g)"
+export MLMP_BENCH_KEY_FILE="$cfg/bench-issuer.pem"
+docker compose -f compose.registry.yaml -f compose.issuer.yaml up -d --force-recreate --no-deps api
+```
+
+After the API starts, run `bash tools/registry/check-support.sh` with the issuer overlay
+enabled. Open the staff portal with the support key and look up an enrolled serial.
+The result should show equipment details. Enrollment and issuance controls should be hidden.
+Lock the portal and unlock with the operator key to see those controls again.
