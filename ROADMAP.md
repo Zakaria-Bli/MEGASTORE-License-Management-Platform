@@ -12,7 +12,7 @@
 | 7 | Application integration pilot | Run the multi-unit and same-endpoint replacement scenarios on the application's deployment platform. Capture operator-visible results. |
 | 8 | Staff portal — passed in development | Inventory staff enrolled equipment, licensing staff issued a grant, and support staff looked up a unit by serial number. API checks confirmed that requests outside the assigned permissions were denied. The pilot application accepted a portal-issued grant and read tags on the enrolled unit. |
 | 9 | Additional client SDK — passed for stateless verification | Java 8 and .NET 10 accepted the same signed grant ID at issuance. Both rejected an altered signature, use before issuance, use at expiry, a different product and a different equipment serial. |
-| 10 | Production readiness | Registry restore passed in isolation. All eight tables were readable and the restored signed grant and linked equipment matched the saved fixture. Key rotation, disconnected-site recovery and pilot sign-off remain open. |
+| 10 | Production readiness | Registry restore passed in isolation. All eight tables were readable and the restored signed grant and linked equipment matched the saved fixture. Java 8 and .NET passed the isolated signing-key overlap and retirement rehearsal. [Disconnected-site recovery](docs/operations/disconnected-site-recovery.md) is documented. Field recovery and pilot sign-off remain unverified. |
 
 ### Decisions and dependencies
 
