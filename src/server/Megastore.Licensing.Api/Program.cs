@@ -18,6 +18,10 @@ var app = builder.Build();
 
 app.MapHealthChecks("/health");
 if (registryEnabled)
+{
+    app.UseStaticFiles();
+    app.MapGet("/staff", () => Results.Redirect("/staff/index.html"));
     app.MapLocalRegistry(staffKey!);
+}
 
 app.Run();

@@ -30,6 +30,18 @@ bash tools/registry/smoke.sh
 
 The local API requires the staff key on every registry endpoint. It enables the registry only in the Development environment with a configured database. Use this shared development credential for a single operator at the bench. Production access requires staff identities, authorization and attribution of administrative actions.
 
+## Staff inventory portal
+
+Open `http://127.0.0.1:5080/staff` in the local development environment.
+Enter the value of `MLMP_STAFF_KEY` from your registry environment file.
+The page holds this key in memory until you lock or reload the portal.
+
+Use **Find equipment** to look up an exact serial across registered models.
+To enroll a unit, select an existing model and enter its serial and supply
+reference. Identity scheme is optional. The registry enforces model and serial
+uniqueness. Select **Find unit** after enrollment to read back the saved unit.
+Use **Lock portal** when finished.
+
 ## Register the pilot
 
 Use a stable catalog key for each equipment model. If the key exists, GET its record before reusing it. Enter the observed serial exactly, preserving case and leading zeros.

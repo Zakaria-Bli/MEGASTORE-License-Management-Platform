@@ -35,8 +35,13 @@ public static class RegistryApi
             AddEntry(input, db, new Product(input.Id, input.Name), "products", ct));
         registry.MapGet("/customers/{id}", async (string id, RegistryStore db, CancellationToken ct) =>
             Lookup(await db.Customers.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct)));
+        registry.MapGet("/products", async (RegistryStore db, CancellationToken ct) =>
+            await db.Products.AsNoTracking().OrderBy(x => x.Name).ThenBy(x => x.Id).ToListAsync(ct));
         registry.MapGet("/products/{id}", async (string id, RegistryStore db, CancellationToken ct) =>
             Lookup(await db.Products.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct)));
+        registry.MapGet("/equipment-models", async (RegistryStore db, CancellationToken ct) =>
+            await db.EquipmentModels.AsNoTracking().OrderBy(x => x.Name).ThenBy(x => x.Id).ToListAsync(ct));
+        registry.MapGet("/units", FindUnits);
         registry.MapPost("/units", Enroll);
         registry.MapPost("/equipment-models", (CatalogEntry input, RegistryStore db, CancellationToken ct) =>
             AddEntry(input, db, new EquipmentModel(input.Id, input.Name), "equipment-models", ct));
@@ -44,6 +49,14 @@ public static class RegistryApi
             Lookup(await db.EquipmentModels.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct)));
         registry.MapGet("/units/{id:guid}", async (Guid id, RegistryStore db, CancellationToken ct) =>
             Lookup(await db.Units.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct)));
+    }
+
+    private static async Task<IResult> FindUnits(string serialNumber, RegistryStore db, CancellationToken ct)
+    {
+        if (!TextValue(serialNumber))
+            return Results.BadRequest("Supply a nonblank serial number of up to 256 characters.");
+        return Results.Ok(await db.Units.AsNoTracking().Where(x => x.SerialNumber == serialNumber)
+            .OrderBy(x => x.EquipmentModelId).ToListAsync(ct));
     }
 
     private static IResult Lookup<T>(T? item) where T : class =>

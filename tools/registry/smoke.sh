@@ -25,6 +25,14 @@ payload="{\"equipmentModelId\":\"$id\",\"serialNumber\":\"00$id\",\"supplyRefere
 enroll() { request "$1" POST units "${key[@]}" "${json[@]}" -d "$2"; }
 enroll 201 "$payload"
 unit=$(python3 -c 'import json,sys;print(json.load(sys.stdin)["id"])' < "$tmp")
+request 401 GET equipment-models
+request 401 GET "units?serialNumber=00$id"
+request 200 GET equipment-models "${key[@]}"
+python3 -c 'import json,sys; assert any(m["id"]==sys.argv[1] for m in json.load(sys.stdin))' "$id" < "$tmp"
+request 200 GET "units?serialNumber=00$id" "${key[@]}"
+python3 -c 'import json,sys; assert [u["id"] for u in json.load(sys.stdin)]==[sys.argv[1]]' "$unit" < "$tmp"
+request 200 GET "units?serialNumber=missing-$id" "${key[@]}"
+python3 -c 'import json,sys; assert json.load(sys.stdin)==[]' < "$tmp"
 request 200 GET "units/$unit" "${key[@]}"
 python3 -c 'import json,sys; r=json.load(sys.stdin); assert r["identityScheme"] is None and all(r[k]==v for k,v in json.loads(sys.argv[1]).items())' "$payload" < "$tmp"
 for scheme in null '"demo.serial"' '"other.serial"'; do

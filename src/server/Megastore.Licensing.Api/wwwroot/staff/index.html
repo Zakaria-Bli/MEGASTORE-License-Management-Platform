@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Equipment inventory · MEGASTORE</title>
+  <link rel="stylesheet" href="inventory.css">
+  <script src="inventory.js" defer></script>
+</head>
+<body>
+<header><div><strong>MEGASTORE</strong> <span>License Management</span></div><button id="lock" hidden>Lock portal</button></header>
+<main>
+  <h1>Equipment inventory</h1>
+  <section id="access">
+    <h2>Staff access</h2>
+    <form id="unlock">
+      <label>Development staff key<input id="key" type="password" autocomplete="off" required></label>
+      <button>Open inventory</button>
+    </form>
+  </section>
+  <div id="workspace" hidden>
+    <section>
+      <h2>Find equipment</h2>
+      <form id="search">
+        <label>Exact serial number<input name="serialNumber" maxlength="256" required></label>
+        <button>Find unit</button>
+      </form>
+      <div id="results" aria-live="polite"></div>
+    </section>
+    <section>
+      <h2>Enroll equipment</h2>
+      <form id="enroll">
+        <label>Equipment model<select id="models" name="equipmentModelId" required></select></label>
+        <label>Serial number<input name="serialNumber" maxlength="256" required></label>
+        <label>Supply reference<input name="supplyReference" maxlength="256" required></label>
+        <label>Identity scheme (optional)<input name="identityScheme" maxlength="80"></label>
+        <button>Enroll unit</button>
+      </form>
+    </section>
+  </div>
+  <p role="status" id="status"></p>
+</main>
+</body></html>

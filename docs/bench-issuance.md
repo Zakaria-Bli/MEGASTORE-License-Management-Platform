@@ -58,3 +58,16 @@ Each run authorizes the pair or retrieves its existing entitlement. It creates o
 | /bench/grants | entitlementId, requestId (UUID) | 201 with grant ID, signed token and revision; 200 with the identical stored grant on retry |
 
 Inactive entitlements and request IDs reused for another entitlement return 409. Unknown entitlements return 404. A signing failure returns 503 and rolls the issuance transaction back. Concurrent requests for the same entitlement serialize through a PostgreSQL row lock. The successful grant row records the request, entitlement, revision and frozen signed artifact. Later staff identity and lifecycle work will add named operator attribution.
+
+## Issue from the staff portal
+
+With the issuer overlay running, open http://127.0.0.1:5080/staff/ and unlock the inventory.
+Find the exact serial and check the model and unit ID on the matching row. Select the registered
+software product and click **Issue one-hour bench grant**. This authorizes that unit and product
+pair and issues a grant using the configured bench key. An inactive entitlement stays inactive.
+
+Use **Download grant.jwt** on that row. Downloading again returns the same signed bytes.
+Clicking **Issue one-hour bench grant** again after success creates a new revision. If a response
+was interrupted, retry in the same browser tab with the same unit and product to recover the
+pending request, including after refreshing and unlocking. Use the downloaded file with a
+verifier configured for the same product and issuer public key.
