@@ -3,4 +3,12 @@
   <Folder Name="/src/server/">
     <Project Path="src/server/Megastore.Licensing.Api/Megastore.Licensing.Api.csproj" />
   </Folder>
+  <Folder Name="/src/sdk/" />
+  <Folder Name="/src/sdk/dotnet/">
+    <Project Path="src/sdk/dotnet/Megastore.Licensing.Verifier/Megastore.Licensing.Verifier.csproj" />
+  </Folder>
+  <Folder Name="/tools/" />
+  <Folder Name="/tools/issuer/">
+    <Project Path="tools/issuer/dotnet-vectors/BenchVectors.csproj" />
+  </Folder>
 </Solution>

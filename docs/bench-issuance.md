@@ -71,3 +71,21 @@ Clicking **Issue one-hour bench grant** again after success creates a new revisi
 was interrupted, retry in the same browser tab with the same unit and product to recover the
 pending request, including after refreshing and unlocking. Use the downloaded file with a
 verifier configured for the same product and issuer public key.
+
+## Compare Java 8 and .NET decisions
+
+Use the unpacked directory from a trusted local run of `tools/issuer/check-java.sh`.
+From the repository root run `bash tools/issuer/check-parity.sh /path/to/java-vectors.directory`.
+Both runners use the saved issuer public key, signed grant and expected identity. They
+check the grant ID at issuance and deny an altered signature, a time one second before
+issuance, the exact expiry instant, a different product and a different serial number.
+Historical fixtures work because these checks use the signed issuance time as their
+reference. The script starts Docker toolchains and requires no running issuer or reader.
+
+In a .NET 10 application, reference the Megastore.Licensing.Verifier project.
+Construct BenchGrantVerifier with the independently trusted issuer public key in SPKI DER
+format. Call Verify with the compact grant, configured product ID, connected equipment
+model and serial, and the adapter's identity scheme. Verify uses the current UTC time
+and returns the authenticated grant ID. A verification failure must block the licensed
+operation. This stateless check covers the bench grant itself. Revision tracking and
+synchronized revocation require separate client state.

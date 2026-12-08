@@ -4,11 +4,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.security.GeneralSecurityException;
-import java.util.Base64;
 import java.util.UUID;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 
 public final class BenchVectors {
     interface Trial { void run() throws Exception; }
@@ -33,13 +31,11 @@ public final class BenchVectors {
         UUID id = verifier.verifyAt(token, product, model, serial, scheme, start);
         if (!id.toString().equals(fixture.get("grantId").textValue())) throw new AssertionError("grant ID");
         System.out.println("PASS: ASP.NET fixture at issuance time on Java " + System.getProperty("java.runtime.version"));
-        String[] parts = token.split("\\.");
-        ObjectMapper json = new ObjectMapper();
-        ObjectNode altered = (ObjectNode) json.readTree(Base64.getUrlDecoder().decode(parts[1]));
-        altered.put("aud", "altered-product");
-        String modified = parts[0] + "." + Base64.getUrlEncoder().withoutPadding().encodeToString(
-            json.writeValueAsBytes(altered)) + "." + parts[2];
+        int signature = token.lastIndexOf('.') + 1;
+        String modified = token.substring(0, signature) + (token.charAt(signature) == 'A' ? 'B' : 'A')
+            + token.substring(signature + 1);
         rejects("signature", () -> verifier.verifyAt(modified, product, model, serial, scheme, start));
+        rejects("validity window", () -> verifier.verifyAt(token, product, model, serial, scheme, start - 1));
         rejects("validity window", () -> verifier.verifyAt(token, product, model, serial, scheme, start + 3600));
         rejects("product", () -> verifier.verifyAt(token, product + "-other", model, serial, scheme, start));
         rejects("equipment", () -> verifier.verifyAt(token, product, model, serial + "-other", scheme, start));
