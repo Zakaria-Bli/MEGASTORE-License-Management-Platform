@@ -17,6 +17,9 @@ import java.time.Instant;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.UUID;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 
 /** Stateless verification of the v1 bench grant against a caller-supplied live equipment identity. */
 public final class BenchGrantVerifier {
@@ -24,17 +27,30 @@ public final class BenchGrantVerifier {
         .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
         .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
     private static final Base64.Encoder ENCODER = Base64.getUrlEncoder().withoutPadding();
-    private final ECPublicKey key;
-    private final String kid;
+    private final Map<String, ECPublicKey> keys = new HashMap<>();
 
     public BenchGrantVerifier(byte[] trustedSpkiDer) throws GeneralSecurityException {
-        key = (ECPublicKey) KeyFactory.getInstance("EC").generatePublic(new X509EncodedKeySpec(trustedSpkiDer));
+        this(Collections.singletonList(trustedSpkiDer));
+    }
+
+    public static BenchGrantVerifier withTrustedKeys(Iterable<byte[]> trustedKeys) throws GeneralSecurityException {
+        return new BenchGrantVerifier(trustedKeys);
+    }
+
+    private BenchGrantVerifier(Iterable<byte[]> trustedKeys) throws GeneralSecurityException {
         AlgorithmParameters params = AlgorithmParameters.getInstance("EC");
         params.init(new ECGenParameterSpec("secp256r1"));
-        ECParameterSpec p = params.getParameterSpec(ECParameterSpec.class), k = key.getParams();
-        require(p.getCurve().equals(k.getCurve()) && p.getGenerator().equals(k.getGenerator())
-            && p.getOrder().equals(k.getOrder()) && p.getCofactor() == k.getCofactor(), "trusted key");
-        kid = ENCODER.encodeToString(MessageDigest.getInstance("SHA-256").digest(trustedSpkiDer));
+        ECParameterSpec p = params.getParameterSpec(ECParameterSpec.class);
+        for (byte[] entry : trustedKeys) {
+            byte[] der = entry.clone();
+            ECPublicKey key = (ECPublicKey) KeyFactory.getInstance("EC").generatePublic(new X509EncodedKeySpec(der));
+            ECParameterSpec k = key.getParams();
+            require(p.getCurve().equals(k.getCurve()) && p.getGenerator().equals(k.getGenerator())
+                && p.getOrder().equals(k.getOrder()) && p.getCofactor() == k.getCofactor(), "trusted key");
+            String kid = ENCODER.encodeToString(MessageDigest.getInstance("SHA-256").digest(der));
+            require(keys.put(kid, key) == null, "duplicate trusted key");
+        }
+        require(!keys.isEmpty(), "empty trust set");
     }
 
     public UUID verify(String token, String product, String model, String serial, String adapterScheme)
@@ -50,7 +66,9 @@ public final class BenchGrantVerifier {
         require(parts.length == 3, "compact format");
         JsonNode header = object(decode(parts[0]));
         require(header.size() == 3 && matches(header, "typ", "megastore-license+jwt")
-            && matches(header, "alg", "ES256") && matches(header, "kid", kid), "header");
+            && matches(header, "alg", "ES256"), "header");
+        ECPublicKey key = keys.get(header.path("kid").textValue());
+        require(key != null, "header");
         byte[] payload = decode(parts[1]), signature = decode(parts[2]);
         require(signature.length == 64, "signature");
         for (int offset : new int[] {0, 32}) {

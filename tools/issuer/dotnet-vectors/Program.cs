@@ -2,6 +2,12 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using Megastore.Licensing.Verifier;
 
+if (args is ["--rotation", var rotationDir])
+{
+    RotationVectors.Run(rotationDir);
+    return;
+}
+
 var dir = args.Single();
 using var fixture = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(dir, "fixture.json")));
 var f = fixture.RootElement;

@@ -7,18 +7,25 @@ namespace Megastore.Licensing.Verifier;
 /// <summary>Verifies one-hour bench grants against a pinned SPKI key and the connected unit.</summary>
 public sealed class BenchGrantVerifier
 {
-    private readonly byte[] publicKey;
-    private readonly string keyId;
+    private readonly Dictionary<string, byte[]> keys = new(StringComparer.Ordinal);
 
-    public BenchGrantVerifier(byte[] trustedSpkiDer)
+    public BenchGrantVerifier(byte[] trustedSpkiDer) : this(new[] { trustedSpkiDer }) { }
+
+    public static BenchGrantVerifier WithTrustedKeys(IEnumerable<byte[]> trustedKeys) => new(trustedKeys);
+
+    private BenchGrantVerifier(IEnumerable<byte[]> trustedKeys)
     {
-        publicKey = trustedSpkiDer.ToArray();
-        using var key = OpenKey();
-        Require(key.ExportParameters(false).Curve.Oid.Value == "1.2.840.10045.3.1.7", "trusted key");
-        keyId = Encode(SHA256.HashData(publicKey));
+        foreach (var entry in trustedKeys)
+        {
+            var der = entry.ToArray();
+            using var key = OpenKey(der);
+            Require(key.ExportParameters(false).Curve.Oid.Value == "1.2.840.10045.3.1.7", "trusted key");
+            Require(keys.TryAdd(Encode(SHA256.HashData(der)), der), "duplicate trusted key");
+        }
+        Require(keys.Count > 0, "empty trust set");
     }
 
-    private ECDsa OpenKey()
+    private static ECDsa OpenKey(byte[] publicKey)
     {
         var key = ECDsa.Create();
         try
@@ -45,11 +52,15 @@ public sealed class BenchGrantVerifier
         using var header = ParseObject(Decode(parts[0]));
         var h = header.RootElement;
         Require(h.EnumerateObject().Count() == 3 && Matches(h, "typ", "megastore-license+jwt")
-            && Matches(h, "alg", "ES256") && Matches(h, "kid", keyId), "header");
+            && Matches(h, "alg", "ES256"), "header");
+
+        if (!h.TryGetProperty("kid", out var kid) || kid.ValueKind != JsonValueKind.String ||
+            !keys.TryGetValue(kid.GetString()!, out var publicKey))
+            throw new CryptographicException("header");
 
         var payload = Decode(parts[1]);
         var signature = Decode(parts[2]);
-        using var key = OpenKey();
+        using var key = OpenKey(publicKey);
         Require(signature.Length == 64 && key.VerifyData(Encoding.ASCII.GetBytes(parts[0] + "." + parts[1]),
             signature, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation), "signature");
 
